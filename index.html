@@ -80,6 +80,7 @@
     gap: 10px;
     margin-top: 10px;
   }
+  .resultCard .resultRow { margin-top: 0; }
   .resultLabel { font-size: 12px; color: var(--muted); }
   #coef {
     font-family: ui-monospace, "SF Mono", Consolas, monospace;
@@ -239,6 +240,9 @@
     white-space: nowrap;
   }
 
+  /* ---- режим без подсказок ---- */
+  body.no-hints .hintable { display: none !important; }
+
   /* ---- модальные окна ---- */
   .overlay {
     position: fixed;
@@ -305,6 +309,13 @@
   }
   .tmplItem.active { border-color: var(--accent); }
   .tmplHead { display: flex; align-items: center; gap: 8px; }
+  .setTitle {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
   .tmplTitle {
     flex: 1 1 auto;
     min-width: 0;
@@ -383,24 +394,7 @@
   .pickName { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pickMark { flex: none; color: var(--accent-2); font-size: 13px; }
 
-  #toast {
-    position: fixed;
-    left: 50%;
-    bottom: 22px;
-    transform: translate(-50%, 20px);
-    background: #10142a;
-    border: 1px solid var(--accent);
-    color: var(--text);
-    padding: 10px 16px;
-    border-radius: 10px;
-    font-size: 13px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .2s, transform .2s;
-    max-width: 88vw;
-    z-index: 40;
-  }
-  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .status { font-size: 11.5px; color: var(--muted); min-height: 15px; }
 </style>
 </head>
 <body>
@@ -410,16 +404,13 @@
     <button class="gear" id="settingsBtn" type="button" title="настройки и шаблоны" aria-label="настройки">⚙</button>
   </div>
 
-  <div class="card">
-    <label class="cap" for="field">Поле ввода</label>
-    <input id="field" type="text" inputmode="text" autocomplete="off" spellcheck="false"
-           placeholder="123456789012345678">
+  <div class="card resultCard">
     <div class="resultRow">
       <span class="resultLabel">коэффициент</span>
       <span id="coef">—</span>
     </div>
-    <div class="formula">коэффициент = ((9–13) − (1–4)) / ((14–18) − (5–8))</div>
-    <div class="miniRows">
+    <div class="formula hintable">коэффициент = ((9–13) − (1–4)) / ((14–18) − (5–8))</div>
+    <div class="miniRows hintable">
       <div class="miniRow"><span>разность (9–13) − (1–4)</span><span id="numDiffOut">—</span></div>
       <div class="miniRow"><span>разность (14–18) − (5–8)</span><span id="diffOut">—</span></div>
       <div class="miniRow"><span>в час</span><span id="perfOut">—</span></div>
@@ -444,7 +435,7 @@
   </button>
 
   <div class="card quickCard">
-    <label class="cap">быстрые значения</label>
+    <label class="cap hintable">быстрые значения</label>
     <div class="quickKeys">
       <button type="button" class="qk" data-k="1.35">1.35</button>
       <button type="button" class="qk" data-k="1.40">1.40</button>
@@ -453,6 +444,12 @@
       <button type="button" class="qk" data-k="1.95">1.95</button>
       <button type="button" class="qk" data-k="0.00">0.00</button>
     </div>
+  </div>
+
+  <div class="card fieldCard">
+    <label class="cap hintable" for="field">Поле ввода</label>
+    <input id="field" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+           placeholder="123456789012345678">
   </div>
 
   <div class="keys">
@@ -489,23 +486,44 @@
 <div class="overlay" id="settingsOverlay">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Настройки">
     <div class="sheetHead">
-      <h2>Настройки · шаблоны</h2>
+      <h2>Настройки</h2>
       <button class="iconBtn" id="settingsClose" type="button">готово</button>
     </div>
-    <div class="sheetBody" id="tmplList"></div>
-    <button class="flat" id="addTemplate" type="button">+ добавить шаблон</button>
-    <p class="hint">
-      Код-слова в тексте шаблона (в фигурных скобках, регистр не важен) заменяются значениями:
-      <code>{коэф}</code> — коэффициент (ровно 2 знака), <code>{1-4}</code> <code>{5-8}</code>
-      <code>{9-13}</code> <code>{14-18}</code> — числа из поля,
-      <code>{числитель}</code> — ((9–13) − (1–4)), <code>{разность}</code> — ((14–18) − (5–8)),
-      <code>{время}</code> — секунды (из поля сверх 18 знаков, иначе таймер),
-      <code>{производительность}</code> — ((14–18) − (5–8)) / время × 3600.
-      Число может стоять в любом месте текста.
-      Если код-слов в шаблоне нет, число коэффициента, как раньше, добавляется в конце через пробел.
-      Изменения здесь сохраняются в браузере сразу.
-    </p>
-    <div class="status" id="settingsStatus"></div>
+    <div class="sheetBody">
+      <div class="tmplItem">
+        <div class="tmplHead">
+          <span class="setTitle">подсказки на главном экране</span>
+          <button class="mini on" id="hintsBtn" type="button">вкл</button>
+        </div>
+        <p class="hint">
+          Формула, разности, «в час», секунды для <code>{время}</code>, подписи
+          «Поле ввода» и «быстрые значения», подсказка-пример в поле ввода.
+          Коэффициент, шаблон, таймер и кнопки остаются на месте.
+        </p>
+      </div>
+
+      <div class="tmplItem">
+        <div class="tmplHead">
+          <span class="setTitle">шаблоны текста</span>
+          <span class="badge" id="tmplCount">1</span>
+        </div>
+        <div id="tmplList" style="display:flex;flex-direction:column;gap:10px"></div>
+        <button class="flat" id="addTemplate" type="button">+ добавить шаблон</button>
+      </div>
+
+      <p class="hint">
+        Код-слова в тексте шаблона (в фигурных скобках, регистр не важен) заменяются значениями:
+        <code>{коэф}</code> — коэффициент (ровно 2 знака), <code>{1-4}</code> <code>{5-8}</code>
+        <code>{9-13}</code> <code>{14-18}</code> — числа из поля,
+        <code>{числитель}</code> — ((9–13) − (1–4)), <code>{разность}</code> — ((14–18) − (5–8)),
+        <code>{время}</code> — секунды (из поля сверх 18 знаков, иначе таймер),
+        <code>{производительность}</code> — ((14–18) − (5–8)) / время × 3600.
+        Число может стоять в любом месте текста.
+        Если код-слов в шаблоне нет, число коэффициента, как раньше, добавляется в конце через пробел.
+        Изменения здесь сохраняются в браузере сразу.
+      </p>
+      <div class="status" id="settingsStatus"></div>
+    </div>
   </div>
 </div>
 
@@ -517,18 +535,22 @@
 
   var STORE_KEY  = "calc.templates.v2";
   var LEGACY_KEY = "calc.payload.text.v1";
+  var HINTS_KEY  = "calc.ui.hints.v1";
   var DEFAULT_TEXT = "текст доступный для редактирования";
   var DEFAULT_NAME = "Шаблон 1";
+  var FIELD_PLACEHOLDER = "123456789012345678";
 
   var field      = document.getElementById("field");
   var coefOut    = document.getElementById("coef");
   var toast      = document.getElementById("toast");
   var tmplNameEl = document.getElementById("tmplName");
   var tmplList   = document.getElementById("tmplList");
+  var tmplCount  = document.getElementById("tmplCount");
   var pickList   = document.getElementById("pickerList");
   var pickOverlay = document.getElementById("pickerOverlay");
   var setOverlay  = document.getElementById("settingsOverlay");
   var setStatus   = document.getElementById("settingsStatus");
+  var hintsBtn    = document.getElementById("hintsBtn");
   var diffOut     = document.getElementById("diffOut");
   var numDiffOut  = document.getElementById("numDiffOut");
   var secsOut     = document.getElementById("secsOut");
@@ -617,6 +639,35 @@
     return found || null;
   }
 
+  /* ---------- режим без подсказок ---------- */
+
+  var hintsOn = true;
+  if (storageOk) {
+    try { if (window.localStorage.getItem(HINTS_KEY) === "0") hintsOn = false; } catch (e) { /* нет доступа */ }
+  }
+
+  function applyHints() {
+    document.body.classList.toggle("no-hints", !hintsOn);
+    field.placeholder = hintsOn ? FIELD_PLACEHOLDER : "";
+    hintsBtn.textContent = hintsOn ? "вкл" : "выкл";
+    hintsBtn.className = "mini" + (hintsOn ? " on" : "");
+  }
+
+  function saveHints() {
+    if (!storageOk) return false;
+    try { window.localStorage.setItem(HINTS_KEY, hintsOn ? "1" : "0"); return true; }
+    catch (e) { return false; }
+  }
+
+  hintsBtn.addEventListener("click", function () {
+    hintsOn = !hintsOn;
+    var ok = saveHints();
+    applyHints();
+    setStatus.textContent = !hintsOn
+      ? (ok ? "подсказки скрыты" : "подсказки скрыты, но браузер не разрешил сохранение")
+      : (ok ? "подсказки включены" : "подсказки включены, но браузер не разрешил сохранение");
+  });
+
   /* ---------- расчёт ---------- */
 
   function parseChunk(raw) {
@@ -677,11 +728,6 @@
     var fromField = fieldSeconds();
     if (fromField !== null) return { secs: fromField, fromField: true };
     return { secs: elapsedSeconds(), fromField: false };
-  }
-
-  function currentNumberText() {
-    var parts = computeParts(field.value);
-    return parts ? fmt2(parts.coef) : null;
   }
 
   function perfPerHour(parts, seconds) {
@@ -882,6 +928,7 @@
 
   function renderSettings() {
     tmplList.innerHTML = "";
+    tmplCount.textContent = String(state.items.length);
     state.items.forEach(function (t) {
       var box = document.createElement("div");
       box.className = "tmplItem" + (t.id === state.activeId ? " active" : "");
@@ -1002,6 +1049,7 @@
 
   function openSettings() {
     renderSettings();
+    applyHints();
     setStatus.textContent = storageOk ? "изменения сохраняются сразу" : "хранилище недоступно — изменения не сохранятся";
     setOverlay.classList.add("open");
   }
@@ -1023,8 +1071,6 @@
     if (setOverlay.classList.contains("open")) closeSettings();
     else if (pickOverlay.classList.contains("open")) closePicker();
   });
-
-  /* ---------- копирование ---------- */
 
   /* ---------- код-слова в тексте шаблона ---------- */
 
@@ -1132,6 +1178,7 @@
     }
   });
 
+  applyHints();
   renderActiveName();
   renderTimer();
   refresh();
