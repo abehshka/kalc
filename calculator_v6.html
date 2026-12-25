@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор коэффициента</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --panel: #181c2f;
+    --panel-2: #212742;
+    --line: #2e3555;
+    --text: #eef1ff;
+    --muted: #9aa3c7;
+    --accent: #6c8cff;
+    --accent-2: #46d3a6;
+    --danger: #ff7a7a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: radial-gradient(1200px 600px at 50% -10%, #1b2140 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  .app {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  h1 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: .2px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  label.cap {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  #field {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 18px;
+    letter-spacing: .5px;
+    padding: 12px;
+    outline: none;
+  }
+  #field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,140,255,.15); }
+  .resultRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .resultLabel { font-size: 12px; color: var(--muted); }
+  #coef {
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--accent-2);
+    word-break: break-all;
+    text-align: right;
+  }
+  .formula {
+    margin-top: 8px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  }
+
+  /* ---- выбор шаблона на главном экране ---- */
+  .tmplBtn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 500;
+    padding: 12px 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .tmplBtn:hover { background: #1d2340; border-color: #3d4673; }
+  .tmplCap {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--muted);
+    flex: none;
+  }
+  .tmplName {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tmplChev { flex: none; color: var(--muted); font-size: 13px; }
+
+  .gear {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    font-size: 18px;
+    line-height: 1;
+    border-radius: 11px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .gear:hover { background: var(--panel-2); }
+
+  .quickCard { padding: 10px 12px 12px; }
+  .quickKeys {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  button.qk {
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 11px 0;
+    border-radius: 10px;
+    background: var(--panel-2);
+    color: #cdd8ff;
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 0;
+    cursor: pointer;
+    transition: background .12s, transform .06s, border-color .12s;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover { background: #2a3154; border-color: #3d4673; }
+  button:active { transform: scale(.97); }
+  button.wide { grid-column: span 3; }
+  button.del { color: var(--danger); }
+  button.soft {
+    font-size: 15px;
+    padding: 12px 0;
+    background: transparent;
+    border-color: var(--line);
+  }
+  button.soft:hover { background: var(--panel-2); }
+  button.flat {
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border-color: var(--accent);
+    background: rgba(108,140,255,.12);
+    color: #cdd8ff;
+  }
+  button.flat:hover { background: rgba(108,140,255,.22); }
+
+  /* ---- таймер ---- */
+  .timerCard { padding: 12px; }
+  .timerRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .timeVal {
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text);
+    line-height: 1.05;
+  }
+  .timeSub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .timeSub b { color: var(--text); font-weight: 600; }
+  .runBtn {
+    flex: none;
+    font-size: 15px;
+    padding: 12px 18px;
+    border-radius: 11px;
+    border-color: var(--line);
+    background: var(--panel-2);
+  }
+  .runBtn.on { border-color: var(--accent-2); color: var(--accent-2); background: rgba(70,211,166,.1); }
+  .miniRows { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .miniRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  }
+  .miniRow span:last-child { color: var(--text); font-weight: 600; }
+  code {
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 10.5px;
+    background: #10142a;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1px 4px;
+    color: #cdd8ff;
+    white-space: nowrap;
+  }
+
+  /* ---- модальные окна ---- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(7,9,20,.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 20;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-width: 460px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px;
+    overflow: hidden;
+  }
+  .sheetHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .sheetHead h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .sheetBody {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 2px;
+  }
+  .iconBtn {
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 12px;
+    border-radius: 9px;
+    background: transparent;
+    border-color: var(--line);
+    color: var(--muted);
+  }
+  .iconBtn:hover { background: var(--panel-2); color: var(--text); }
+
+  .tmplItem {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px;
+    background: var(--panel-2);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tmplItem.active { border-color: var(--accent); }
+  .tmplHead { display: flex; align-items: center; gap: 8px; }
+  .tmplTitle {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: #171c30;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 10px;
+    outline: none;
+  }
+  .tmplTitle:focus { border-color: var(--accent); }
+  .tmplText {
+    width: 100%;
+    min-height: 64px;
+    resize: vertical;
+    background: #171c30;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13.5px;
+    line-height: 1.45;
+    padding: 9px 10px;
+    outline: none;
+  }
+  .tmplText:focus { border-color: var(--accent); }
+  .mini {
+    flex: none;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: transparent;
+    border-color: var(--line);
+    color: var(--muted);
+  }
+  .mini:hover { background: #2a3154; color: var(--text); }
+  .mini.danger { color: var(--danger); border-color: rgba(255,122,122,.4); }
+  .mini.danger:hover { background: rgba(255,122,122,.12); }
+  .mini.on { color: #cdd8ff; border-color: var(--accent); background: rgba(108,140,255,.14); }
+  .badge {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .7px;
+    color: var(--accent-2);
+    border: 1px solid rgba(70,211,166,.45);
+    border-radius: 999px;
+    padding: 3px 8px;
+  }
+  .hint {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .status { font-size: 11.5px; color: var(--muted); min-height: 15px; }
+
+  .pickRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+  }
+  .pickRow:hover { background: #2a3154; }
+  .pickRow.on { border-color: var(--accent); background: rgba(108,140,255,.12); }
+  .pickName { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pickMark { flex: none; color: var(--accent-2); font-size: 13px; }
+
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translate(-50%, 20px);
+    background: #10142a;
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    max-width: 88vw;
+    z-index: 40;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <h1>Калькулятор коэффициента</h1>
+    <button class="gear" id="settingsBtn" type="button" title="настройки и шаблоны" aria-label="настройки">⚙</button>
+  </div>
+
+  <div class="card">
+    <label class="cap" for="field">Поле ввода</label>
+    <input id="field" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+           placeholder="123456789012345678">
+    <div class="resultRow">
+      <span class="resultLabel">коэффициент</span>
+      <span id="coef">—</span>
+    </div>
+    <div class="formula">коэффициент = ((9–13) − (1–4)) / ((14–18) − (5–8))</div>
+    <div class="miniRows">
+      <div class="miniRow"><span>разность (9–13) − (1–4)</span><span id="numDiffOut">—</span></div>
+      <div class="miniRow"><span>разность (14–18) − (5–8)</span><span id="diffOut">—</span></div>
+      <div class="miniRow"><span>в час</span><span id="perfOut">—</span></div>
+      <div class="miniRow"><span>секунды для {время}</span><span id="secsOut">—</span></div>
+    </div>
+  </div>
+
+  <div class="card timerCard">
+    <div class="timerRow">
+      <div>
+        <div class="timeVal" id="timeVal">00:00</div>
+        <div class="timeSub">прошло <b id="timeSec">0</b> c · лимит 59:00</div>
+      </div>
+      <button class="runBtn" id="startBtn" type="button">старт</button>
+    </div>
+  </div>
+
+  <button class="tmplBtn" id="tmplBtn" type="button" title="выбрать шаблон">
+    <span class="tmplCap">шаблон</span>
+    <span class="tmplName" id="tmplName">—</span>
+    <span class="tmplChev">▾</span>
+  </button>
+
+  <div class="card quickCard">
+    <label class="cap">быстрые значения</label>
+    <div class="quickKeys">
+      <button type="button" class="qk" data-k="1.35">1.35</button>
+      <button type="button" class="qk" data-k="1.40">1.40</button>
+      <button type="button" class="qk" data-k="1.50">1.50</button>
+      <button type="button" class="qk" data-k="1.60">1.60</button>
+      <button type="button" class="qk" data-k="1.95">1.95</button>
+      <button type="button" class="qk" data-k="0.00">0.00</button>
+    </div>
+  </div>
+
+  <div class="keys">
+    <button type="button" data-k="1">1</button>
+    <button type="button" data-k="2">2</button>
+    <button type="button" data-k="3">3</button>
+    <button type="button" data-k="4">4</button>
+    <button type="button" data-k="5">5</button>
+    <button type="button" data-k="6">6</button>
+    <button type="button" data-k="7">7</button>
+    <button type="button" data-k="8">8</button>
+    <button type="button" data-k="9">9</button>
+    <button type="button" data-k="0">0</button>
+    <button type="button" data-k=".">.</button>
+    <button type="button" class="del" id="delBtn">del</button>
+    <button type="button" class="wide" id="copyBtn">копировать</button>
+    <button type="button" class="wide soft" id="clearBtn">очистить</button>
+  </div>
+</div>
+
+<!-- выбор шаблона -->
+<div class="overlay" id="pickerOverlay">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Выбор шаблона">
+    <div class="sheetHead">
+      <h2>Выбор шаблона</h2>
+      <button class="iconBtn" id="pickerClose" type="button">закрыть</button>
+    </div>
+    <div class="sheetBody" id="pickerList"></div>
+    <p class="hint">Шаблоны и их названия меняются в настройках (⚙).</p>
+  </div>
+</div>
+
+<!-- настройки -->
+<div class="overlay" id="settingsOverlay">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Настройки">
+    <div class="sheetHead">
+      <h2>Настройки · шаблоны</h2>
+      <button class="iconBtn" id="settingsClose" type="button">готово</button>
+    </div>
+    <div class="sheetBody" id="tmplList"></div>
+    <button class="flat" id="addTemplate" type="button">+ добавить шаблон</button>
+    <p class="hint">
+      Код-слова в тексте шаблона (в фигурных скобках, регистр не важен) заменяются значениями:
+      <code>{коэф}</code> — коэффициент (ровно 2 знака), <code>{1-4}</code> <code>{5-8}</code>
+      <code>{9-13}</code> <code>{14-18}</code> — числа из поля,
+      <code>{числитель}</code> — ((9–13) − (1–4)), <code>{разность}</code> — ((14–18) − (5–8)),
+      <code>{время}</code> — секунды (из поля сверх 18 знаков, иначе таймер),
+      <code>{производительность}</code> — ((14–18) − (5–8)) / время × 3600.
+      Число может стоять в любом месте текста.
+      Если код-слов в шаблоне нет, число коэффициента, как раньше, добавляется в конце через пробел.
+      Изменения здесь сохраняются в браузере сразу.
+    </p>
+    <div class="status" id="settingsStatus"></div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORE_KEY  = "calc.templates.v2";
+  var LEGACY_KEY = "calc.payload.text.v1";
+  var DEFAULT_TEXT = "текст доступный для редактирования";
+  var DEFAULT_NAME = "Шаблон 1";
+
+  var field      = document.getElementById("field");
+  var coefOut    = document.getElementById("coef");
+  var toast      = document.getElementById("toast");
+  var tmplNameEl = document.getElementById("tmplName");
+  var tmplList   = document.getElementById("tmplList");
+  var pickList   = document.getElementById("pickerList");
+  var pickOverlay = document.getElementById("pickerOverlay");
+  var setOverlay  = document.getElementById("settingsOverlay");
+  var setStatus   = document.getElementById("settingsStatus");
+  var diffOut     = document.getElementById("diffOut");
+  var numDiffOut  = document.getElementById("numDiffOut");
+  var secsOut     = document.getElementById("secsOut");
+  var perfOut     = document.getElementById("perfOut");
+  var timeVal     = document.getElementById("timeVal");
+  var timeSec     = document.getElementById("timeSec");
+  var startBtn    = document.getElementById("startBtn");
+
+  /* ---------- хранилище браузера ---------- */
+
+  var storageOk = (function () {
+    try {
+      var probe = "__probe__" + Date.now();
+      window.localStorage.setItem(probe, "1");
+      window.localStorage.removeItem(probe);
+      return true;
+    } catch (e) { return false; }
+  })();
+
+  function uid() {
+    return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function makeTemplate(name, text) {
+    return { id: uid(), name: name, text: text };
+  }
+
+  function defaultState() {
+    var t = makeTemplate(DEFAULT_NAME, DEFAULT_TEXT);
+    return { activeId: t.id, items: [t] };
+  }
+
+  function sanitize(raw) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.items)) return null;
+    var items = [];
+    raw.items.forEach(function (it) {
+      if (!it || typeof it !== "object") return;
+      var id = (typeof it.id === "string" && it.id) ? it.id : uid();
+      if (items.some(function (x) { return x.id === id; })) id = uid();
+      items.push({
+        id: id,
+        name: (typeof it.name === "string") ? it.name : DEFAULT_NAME,
+        text: (typeof it.text === "string") ? it.text : DEFAULT_TEXT
+      });
+    });
+    if (!items.length) return null;
+    var activeId = raw.activeId;
+    if (!items.some(function (x) { return x.id === activeId; })) activeId = items[0].id;
+    return { activeId: activeId, items: items };
+  }
+
+  function loadState() {
+    if (storageOk) {
+      try {
+        var raw = window.localStorage.getItem(STORE_KEY);
+        if (raw) {
+          var parsed = sanitize(JSON.parse(raw));
+          if (parsed) return parsed;
+        }
+      } catch (e) { /* повреждённые данные — начинаем с шаблона по умолчанию */ }
+      try {
+        var legacy = window.localStorage.getItem(LEGACY_KEY);
+        if (legacy !== null) return { activeId: null, items: [makeTemplate(DEFAULT_NAME, legacy)] };
+      } catch (e) { /* нет доступа */ }
+    }
+    var fresh = defaultState();
+    saveState(fresh);
+    return fresh;
+  }
+
+  var state = loadState();
+  if (!state.activeId) state.activeId = state.items[0].id;
+
+  function saveState(obj) {
+    if (!storageOk) return false;
+    try {
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(obj || state));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function activeTemplate() {
+    var found = null;
+    state.items.forEach(function (t) { if (t.id === state.activeId) found = t; });
+    if (!found) found = state.items[0];
+    return found || null;
+  }
+
+  /* ---------- расчёт ---------- */
+
+  function parseChunk(raw) {
+    var s = raw.replace(/\s+/g, "").replace(/,/g, ".");
+    if (s === "" || !/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+
+  function computeParts(value) {
+    var s = value.replace(/\s+/g, "");
+    if (s.length < 18) return null;
+
+    var p1 = parseChunk(s.slice(0, 4));
+    var p2 = parseChunk(s.slice(4, 8));
+    var p3 = parseChunk(s.slice(8, 13));
+    var p4 = parseChunk(s.slice(13, 18));
+    if (p1 === null || p2 === null || p3 === null || p4 === null) return null;
+
+    var numDiff = p3 - p1;
+    var diff = p4 - p2;
+    if (!isFinite(diff) || !isFinite(numDiff)) return null;
+
+    var coef = (diff === 0) ? null : numDiff / diff;
+    if (coef !== null && !isFinite(coef)) coef = null;
+
+    return { p1: p1, p2: p2, p3: p3, p4: p4,
+             numDiff: numDiff, diff: diff, coef: coef };
+  }
+
+  /* число с округлением до 2 знаков, без хвостовых нулей */
+  function fmtNum(n) {
+    if (n === null || n === undefined || !isFinite(n)) return null;
+    var v = Math.round(n * 1e2) / 1e2;
+    if (v === 0) v = 0; /* убираем -0 */
+    return String(v);
+  }
+
+  /* число ровно с двумя знаками после запятой, хвостовые нули сохраняются */
+  function fmt2(n) {
+    if (n === null || n === undefined || !isFinite(n)) return null;
+    var v = Math.round(n * 100) / 100;
+    if (v === 0) v = 0; /* убираем -0 */
+    return v.toFixed(2);
+  }
+
+  /* секунды, дописанные в поле сверх 18 знаков: приоритет над таймером */
+  function fieldSeconds() {
+    var s = field.value.replace(/\s+/g, "");
+    if (s.length <= 18) return null;
+    var extra = s.slice(18);
+    if (!/^\d+$/.test(extra)) return null;
+    var n = Number(extra);
+    return isFinite(n) ? n : null;
+  }
+
+  function effectiveSeconds() {
+    var fromField = fieldSeconds();
+    if (fromField !== null) return { secs: fromField, fromField: true };
+    return { secs: elapsedSeconds(), fromField: false };
+  }
+
+  function currentNumberText() {
+    var parts = computeParts(field.value);
+    return parts ? fmt2(parts.coef) : null;
+  }
+
+  function perfPerHour(parts, seconds) {
+    if (!parts || seconds <= 0) return null;
+    return fmt2(parts.diff / seconds * 3600);
+  }
+
+  function refresh() {
+    var parts = computeParts(field.value);
+    var num = parts ? fmt2(parts.coef) : null;
+    coefOut.textContent = (num === null) ? "—" : num;
+
+    numDiffOut.textContent = parts ? fmtNum(parts.numDiff) : "—";
+    diffOut.textContent = parts ? fmtNum(parts.diff) : "—";
+
+    var t = effectiveSeconds();
+    var perf = perfPerHour(parts, t.secs);
+    perfOut.textContent = (perf === null) ? "—" : perf;
+
+    secsOut.textContent = t.secs + " c" + (t.fromField ? " · из поля" : " · таймер");
+  }
+
+  /* ---------- таймер: отсчёт от 0 до 59:00 ---------- */
+
+  var MAX_MS = 59 * 60 * 1000;
+  var timer = { running: false, base: 0, startedAt: 0, handle: null };
+
+  function elapsedMs() {
+    if (!timer.running) return Math.min(MAX_MS, timer.base);
+    return Math.min(MAX_MS, timer.base + (Date.now() - timer.startedAt));
+  }
+
+  function elapsedSeconds() {
+    return Math.floor(elapsedMs() / 1000);
+  }
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  function renderTimer() {
+    var total = elapsedSeconds();
+    timeVal.textContent = pad2(Math.floor(total / 60)) + ":" + pad2(total % 60);
+    timeSec.textContent = String(total);
+    startBtn.textContent = timer.running ? "пауза" : (elapsedMs() > 0 ? "продолжить" : "старт");
+    startBtn.className = "runBtn" + (timer.running ? " on" : "");
+  }
+
+  function stopTimer() {
+    if (timer.handle) { clearInterval(timer.handle); timer.handle = null; }
+    timer.running = false;
+  }
+
+  function startTimer() {
+    if (timer.running) return;
+    timer.base = (elapsedMs() >= MAX_MS) ? 0 : elapsedMs();
+    timer.startedAt = Date.now();
+    timer.running = true;
+    timer.handle = setInterval(timerTick, 200);
+    renderTimer();
+    refresh();
+  }
+
+  function pauseTimer() {
+    if (!timer.running) return;
+    timer.base = elapsedMs();
+    stopTimer();
+    renderTimer();
+    refresh();
+  }
+
+  function resetTimer() {
+    stopTimer();
+    timer.base = 0;
+    renderTimer();
+    refresh();
+  }
+
+  function timerTick() {
+    if (elapsedMs() >= MAX_MS) {
+      timer.base = MAX_MS;
+      stopTimer();
+    }
+    renderTimer();
+    refresh();
+  }
+
+  startBtn.addEventListener("click", function () {
+    if (timer.running) { pauseTimer(); flash("Пауза"); }
+    else { startTimer(); flash(elapsedMs() >= MAX_MS ? "Лимит 59:00 — отсчёт начат заново" : "Отсчёт пошёл"); }
+  });
+
+  /* ---------- ввод ---------- */
+
+  function insertAtCursor(text) {
+    var start = field.selectionStart;
+    var end = field.selectionEnd;
+    field.value = field.value.slice(0, start) + text + field.value.slice(end);
+    field.selectionStart = field.selectionEnd = start + text.length;
+    field.focus();
+    refresh();
+  }
+
+  function removeLast() {
+    var start = field.selectionStart;
+    var end = field.selectionEnd;
+    if (start !== end) {
+      field.value = field.value.slice(0, start) + field.value.slice(end);
+      field.selectionStart = field.selectionEnd = start;
+    } else if (start > 0) {
+      field.value = field.value.slice(0, start - 1) + field.value.slice(start);
+      field.selectionStart = field.selectionEnd = start - 1;
+    }
+    field.focus();
+    refresh();
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-k]"), function (btn) {
+    btn.addEventListener("click", function () { insertAtCursor(btn.getAttribute("data-k")); });
+  });
+
+  document.getElementById("delBtn").addEventListener("click", removeLast);
+
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    field.value = "";
+    resetTimer();
+    field.focus();
+    flash("Поле очищено, таймер сброшен на 0");
+  });
+
+  field.addEventListener("input", refresh);
+
+  function flash(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(flash._t);
+    flash._t = setTimeout(function () { toast.classList.remove("show"); }, 2100);
+  }
+
+  /* ---------- отрисовка активного шаблона ---------- */
+
+  function renderActiveName() {
+    var t = activeTemplate();
+    tmplNameEl.textContent = t ? (t.name.trim() || "Без названия") : "—";
+  }
+
+  /* ---------- список выбора шаблона ---------- */
+
+  function renderPicker() {
+    pickList.innerHTML = "";
+    state.items.forEach(function (t) {
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "pickRow" + (t.id === state.activeId ? " on" : "");
+
+      var name = document.createElement("span");
+      name.className = "pickName";
+      name.textContent = t.name.trim() || "Без названия";
+
+      var mark = document.createElement("span");
+      mark.className = "pickMark";
+      mark.textContent = (t.id === state.activeId) ? "выбран" : "";
+
+      row.appendChild(name);
+      row.appendChild(mark);
+      row.addEventListener("click", function () {
+        state.activeId = t.id;
+        saveState();
+        renderActiveName();
+        renderPicker();
+        closePicker();
+        flash("Шаблон: " + (t.name.trim() || "Без названия"));
+      });
+      pickList.appendChild(row);
+    });
+  }
+
+  function openPicker() { renderPicker(); pickOverlay.classList.add("open"); }
+  function closePicker() { pickOverlay.classList.remove("open"); }
+
+  document.getElementById("tmplBtn").addEventListener("click", openPicker);
+  document.getElementById("pickerClose").addEventListener("click", closePicker);
+  pickOverlay.addEventListener("click", function (e) {
+    if (e.target === pickOverlay) closePicker();
+  });
+
+  /* ---------- настройки: шаблоны ---------- */
+
+  var saveTimer = null;
+
+  function persistSoon() {
+    setStatus.textContent = "сохраняю…";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      var ok = saveState();
+      setStatus.textContent = ok ? "сохранено" : "браузер не разрешил сохранение";
+      renderActiveName();
+    }, 250);
+  }
+
+  function renderSettings() {
+    tmplList.innerHTML = "";
+    state.items.forEach(function (t) {
+      var box = document.createElement("div");
+      box.className = "tmplItem" + (t.id === state.activeId ? " active" : "");
+      box.setAttribute("data-id", t.id);
+
+      var head = document.createElement("div");
+      head.className = "tmplHead";
+
+      var title = document.createElement("input");
+      title.type = "text";
+      title.className = "tmplTitle";
+      title.value = t.name;
+      title.placeholder = "название шаблона";
+      title.spellcheck = false;
+      title.addEventListener("input", function () {
+        t.name = title.value;
+        persistSoon();
+      });
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "mini danger";
+      del.textContent = "удалить";
+      del.addEventListener("click", function () { deleteTemplate(t.id); });
+
+      head.appendChild(title);
+      head.appendChild(del);
+
+      var cap = document.createElement("label");
+      cap.className = "cap";
+      cap.textContent = "текст шаблона";
+      cap.style.margin = "0";
+
+      var area = document.createElement("textarea");
+      area.className = "tmplText";
+      area.value = t.text;
+      area.spellcheck = false;
+      area.placeholder = DEFAULT_TEXT;
+      area.addEventListener("input", function () {
+        t.text = area.value;
+        persistSoon();
+      });
+
+      var foot = document.createElement("div");
+      foot.className = "tmplHead";
+
+      if (t.id === state.activeId) {
+        var badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = "активный";
+        foot.appendChild(badge);
+      } else {
+        var use = document.createElement("button");
+        use.type = "button";
+        use.className = "mini";
+        use.textContent = "сделать активным";
+        use.addEventListener("click", function () {
+          state.activeId = t.id;
+          saveState();
+          renderActiveName();
+          renderSettings();
+          renderPicker();
+          setStatus.textContent = "активный шаблон изменён";
+        });
+        foot.appendChild(use);
+      }
+
+      box.appendChild(head);
+      box.appendChild(cap);
+      box.appendChild(area);
+      box.appendChild(foot);
+      tmplList.appendChild(box);
+    });
+  }
+
+  function deleteTemplate(id) {
+    if (state.items.length <= 1) {
+      flash("Должен остаться хотя бы один шаблон");
+      return;
+    }
+    state.items = state.items.filter(function (t) { return t.id !== id; });
+    if (!state.items.some(function (t) { return t.id === state.activeId; })) {
+      state.activeId = state.items[0].id;
+    }
+    saveState();
+    renderActiveName();
+    renderSettings();
+    renderPicker();
+    setStatus.textContent = "шаблон удалён";
+  }
+
+  function addTemplate() {
+    var n = state.items.length + 1;
+    var name = "Шаблон " + n;
+    var exists = state.items.some(function (t) { return t.name === name; });
+    while (exists) {
+      n += 1;
+      name = "Шаблон " + n;
+      exists = state.items.some(function (t) { return t.name === name; });
+    }
+    var t = makeTemplate(name, DEFAULT_TEXT);
+    state.items.push(t);
+    state.activeId = t.id;
+    saveState();
+    renderActiveName();
+    renderSettings();
+    renderPicker();
+    setStatus.textContent = "шаблон добавлен";
+    var last = tmplList.lastElementChild;
+    if (last) {
+      last.scrollIntoView({ block: "nearest" });
+      var ti = last.querySelector(".tmplTitle");
+      if (ti) { ti.focus(); ti.select(); }
+    }
+  }
+
+  document.getElementById("addTemplate").addEventListener("click", addTemplate);
+
+  function openSettings() {
+    renderSettings();
+    setStatus.textContent = storageOk ? "изменения сохраняются сразу" : "хранилище недоступно — изменения не сохранятся";
+    setOverlay.classList.add("open");
+  }
+  function closeSettings() {
+    clearTimeout(saveTimer);
+    if (saveState()) setStatus.textContent = "сохранено";
+    renderActiveName();
+    setOverlay.classList.remove("open");
+  }
+
+  document.getElementById("settingsBtn").addEventListener("click", openSettings);
+  document.getElementById("settingsClose").addEventListener("click", closeSettings);
+  setOverlay.addEventListener("click", function (e) {
+    if (e.target === setOverlay) closeSettings();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (setOverlay.classList.contains("open")) closeSettings();
+    else if (pickOverlay.classList.contains("open")) closePicker();
+  });
+
+  /* ---------- копирование ---------- */
+
+  /* ---------- код-слова в тексте шаблона ---------- */
+
+  var PLACEHOLDERS = {
+    "коэф": "coef", "коэффициент": "coef", "coef": "coef", "k": "coef",
+    "1-4": "p1", "первое": "p1",
+    "5-8": "p2", "второе": "p2",
+    "9-13": "p3", "третье": "p3",
+    "14-18": "p4", "четвёртое": "p4", "четвертое": "p4",
+    "числитель": "numDiff", "числ": "numDiff", "разность9-13": "numDiff",
+    "разность1": "numDiff", "numdiff": "numDiff", "num": "numDiff", "n": "numDiff",
+    "разность": "diff", "знаменатель": "diff", "diff": "diff", "d": "diff",
+    "время": "secs", "секунды": "secs", "сек": "secs", "time": "secs", "t": "secs",
+    "производительность": "perf", "вчас": "perf", "в-час": "perf", "perf": "perf", "p": "perf"
+  };
+
+  function normalizeKey(key) {
+    return key.toLowerCase().replace(/[–—−]/g, "-").replace(/\s+/g, "");
+  }
+
+  function placeholderValues() {
+    var parts = computeParts(field.value);
+    var t = effectiveSeconds();
+    return {
+      p1: parts ? fmtNum(parts.p1) : null,
+      p2: parts ? fmtNum(parts.p2) : null,
+      p3: parts ? fmtNum(parts.p3) : null,
+      p4: parts ? fmtNum(parts.p4) : null,
+      numDiff: parts ? fmtNum(parts.numDiff) : null,
+      diff: parts ? fmtNum(parts.diff) : null,
+      coef: parts ? fmt2(parts.coef) : null,
+      secs: String(t.secs),
+      perf: perfPerHour(parts, t.secs)
+    };
+  }
+
+  function resolveText(raw) {
+    var vals = placeholderValues();
+    var used = false;
+    var text = raw.replace(/\{([^{}]+)\}/g, function (whole, key) {
+      var id = PLACEHOLDERS[normalizeKey(key)];
+      if (!id) return whole;
+      used = true;
+      var v = vals[id];
+      return (v === null || v === undefined) ? "—" : v;
+    });
+    return { text: text, used: used, vals: vals };
+  }
+
+  function buildClipboardText() {
+    var t = activeTemplate();
+    var raw = t ? t.text : "";
+    var res = resolveText(raw);
+    var num = res.vals.coef;
+
+    if (res.used) {
+      return {
+        text: res.text.replace(/[ \t]+$/gm, "").trim(),
+        hasPlaceholders: true,
+        hasNumber: num !== null
+      };
+    }
+    if (num === null) return { text: raw, hasPlaceholders: false, hasNumber: false };
+    if (raw.trim() === "") return { text: num, hasPlaceholders: false, hasNumber: true };
+    return { text: raw + " " + num, hasPlaceholders: false, hasNumber: true };
+  }
+
+  function fallbackCopy(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.top = "-1000px";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(area);
+    return ok;
+  }
+
+  document.getElementById("copyBtn").addEventListener("click", function () {
+    var res = buildClipboardText();
+
+    function done(ok) {
+      if (!ok) {
+        flash("Скопировать не удалось — выделите текст вручную");
+        return;
+      }
+      var msg;
+      if (res.hasPlaceholders) msg = "Скопировано: код-слова заменены значениями";
+      else if (res.hasNumber) msg = "Скопировано: текст шаблона и число";
+      else msg = "Коэффициент не рассчитан — скопирован только текст";
+      flash(msg);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(res.text).then(
+        function () { done(true); },
+        function () { done(fallbackCopy(res.text)); }
+      );
+    } else {
+      done(fallbackCopy(res.text));
+    }
+  });
+
+  renderActiveName();
+  renderTimer();
+  refresh();
+})();
+</script>
+</body>
+</html>
