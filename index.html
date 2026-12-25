@@ -395,6 +395,34 @@
   .pickMark { flex: none; color: var(--accent-2); font-size: 13px; }
 
   .status { font-size: 11.5px; color: var(--muted); min-height: 15px; }
+
+  /* ---- всплывающее подтверждение ---- */
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 12px);
+    max-width: min(92vw, 420px);
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: rgba(22, 27, 48, .96);
+    border: 1px solid var(--line);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .45);
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.35;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease, visibility .18s;
+    z-index: 60;
+  }
+  #toast.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
 </style>
 </head>
 <body>
@@ -820,26 +848,73 @@
 
   /* ---------- ввод ---------- */
 
+  /* ---------- ввод без вызова экранной клавиатуры ----------
+     Android открывает клавиатуру при программном field.focus().
+     Поэтому поле фокусируется только тогда, когда оно уже было в фокусе
+     (пользователь сам тапнул по полю) либо когда мышь активна. */
+
+  var finePointer = !(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  var caret = { start: field.value.length, end: field.value.length };
+  var wasFocusedBeforeTap = false;
+
+  function fieldFocused() { return document.activeElement === field; }
+
+  function syncCaret() {
+    var s = field.selectionStart, e = field.selectionEnd;
+    if (typeof s !== "number" || s < 0) s = field.value.length;
+    if (typeof e !== "number" || e < 0) e = s;
+    caret.start = s;
+    caret.end = e;
+  }
+
+  function caretRange() {
+    if (fieldFocused()) syncCaret();
+    var len = field.value.length;
+    var s = typeof caret.start === "number" ? caret.start : len;
+    var e = typeof caret.end === "number" ? caret.end : s;
+    s = Math.min(Math.max(s, 0), len);
+    e = Math.min(Math.max(e, 0), len);
+    if (s > e) { var t = s; s = e; e = t; }
+    return { start: s, end: e };
+  }
+
+  function setCaret(pos) {
+    caret.start = caret.end = pos;
+    try { field.setSelectionRange(pos, pos); } catch (err) {}
+  }
+
+  function restoreKeyboard() {
+    if (wasFocusedBeforeTap || finePointer) {
+      try { field.focus(); } catch (err) {}
+    }
+  }
+
+  ["pointerdown", "touchstart", "mousedown"].forEach(function (ev) {
+    document.addEventListener(ev, function () { wasFocusedBeforeTap = fieldFocused(); }, true);
+  });
+
+  ["select", "keyup", "click", "input", "blur", "focus"].forEach(function (ev) {
+    field.addEventListener(ev, syncCaret);
+  });
+
   function insertAtCursor(text) {
-    var start = field.selectionStart;
-    var end = field.selectionEnd;
-    field.value = field.value.slice(0, start) + text + field.value.slice(end);
-    field.selectionStart = field.selectionEnd = start + text.length;
-    field.focus();
+    var r = caretRange();
+    field.value = field.value.slice(0, r.start) + text + field.value.slice(r.end);
+    setCaret(r.start + text.length);
+    restoreKeyboard();
     refresh();
   }
 
   function removeLast() {
-    var start = field.selectionStart;
-    var end = field.selectionEnd;
-    if (start !== end) {
-      field.value = field.value.slice(0, start) + field.value.slice(end);
-      field.selectionStart = field.selectionEnd = start;
-    } else if (start > 0) {
-      field.value = field.value.slice(0, start - 1) + field.value.slice(start);
-      field.selectionStart = field.selectionEnd = start - 1;
+    var r = caretRange();
+    if (r.start !== r.end) {
+      field.value = field.value.slice(0, r.start) + field.value.slice(r.end);
+      setCaret(r.start);
+    } else if (r.start > 0) {
+      field.value = field.value.slice(0, r.start - 1) + field.value.slice(r.start);
+      setCaret(r.start - 1);
     }
-    field.focus();
+    restoreKeyboard();
     refresh();
   }
 
@@ -851,8 +926,9 @@
 
   document.getElementById("clearBtn").addEventListener("click", function () {
     field.value = "";
+    setCaret(0);
     resetTimer();
-    field.focus();
+    restoreKeyboard();
     flash("Поле очищено, таймер сброшен на 0");
   });
 
@@ -897,7 +973,6 @@
         renderActiveName();
         renderPicker();
         closePicker();
-        flash("Шаблон: " + (t.name.trim() || "Без названия"));
       });
       pickList.appendChild(row);
     });
